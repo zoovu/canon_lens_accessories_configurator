@@ -1,0 +1,844 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Canon Kit Configurator – Create kit (prototype)</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700;800&family=Antonio:wght@700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="shared.css">
+<style>
+:root{--page:#f5f6f6;--shadow:drop-shadow(0 12px 18px rgba(0,0,0,.12));--frame:#e60012}
+body{background:var(--page)}
+#stage{min-width:1024px;min-height:100vh;display:flex;flex-direction:column;background:var(--page)}
+.hdr{border-bottom:1px solid var(--line-soft)}
+
+/* type */
+.eyebrow{font-weight:600;font-size:12px;line-height:16px;text-transform:uppercase;letter-spacing:.4px}
+.h-xl{font-family:var(--font);font-weight:700;font-size:36px;line-height:44px}
+.label-s{font-weight:500;font-size:12px;line-height:16px}
+.label-m{font-weight:700;font-size:14px;line-height:20px}
+
+.layout{display:flex;flex:1;align-items:flex-start}
+.col-left{flex:1 1 0;min-width:0;display:flex;flex-direction:column;position:relative}
+.col-right{width:360px;flex:none;position:sticky;top:0;background:#fff;display:flex;flex-direction:column;z-index:2;border-left:1px solid var(--line-soft)}
+
+/* breadcrumbs / steps */
+.crumbs[hidden],.navblock[hidden]{display:none!important}
+.crumbs{display:flex;align-items:stretch;padding:20px 24px 0;min-height:80px;flex:none;background:var(--page)}
+.crumb{flex:1 0 0;display:flex;align-items:center;gap:14px;padding:0 0 14px 0;border-bottom:5px solid #fff;min-height:60px;text-align:left;cursor:default;align-self:stretch;transition:border-color .4s}
+.crumb.reached{border-bottom-color:var(--blue)}
+.crumb.can{cursor:pointer}
+.crumb.can:hover .name{color:var(--blue);text-decoration:underline;text-underline-offset:3px}
+.crumb:focus-visible{outline:2px solid var(--blue-focus);outline-offset:-2px}
+.crumb{align-items:flex-start}
+.crumb .dot{margin-top:7px}
+.crumb .txt{display:flex;flex-direction:column;justify-content:center;text-transform:uppercase}
+.nrow{display:flex;align-items:center;gap:20px;flex-wrap:wrap}
+.subs{display:flex;gap:16px;text-transform:none}
+.sub{display:flex;align-items:center;gap:6px;font-size:12px;line-height:16px;font-weight:500;color:var(--muted)}
+.sub:before{content:"";width:4px;height:4px;border-radius:50%;border:1px solid #b8bcbf;flex:none}
+.sub.done:before{background:#b8bcbf}
+.sub.cur{color:var(--blue);font-weight:700}
+.sub.cur:before{background:var(--blue);border-color:var(--blue)}
+.crumb .txt .name{font-weight:800;font-size:15px;line-height:22px}
+.dot{width:24px;height:24px;border-radius:50%;flex:none;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:600}
+.dot.todo{background:#fff;border:1.5px solid var(--blue);color:var(--blue)}
+.dot.active,.dot.done{background:var(--blue);border:1.5px solid var(--blue);color:#fff}
+.dot.done svg{width:13px;height:13px}
+
+.body{flex:1;display:flex;flex-direction:column}
+.screen{display:none;flex:1 0 auto}
+.screen.on{display:block;animation:scr .35s ease}
+@keyframes scr{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+.navblock{position:sticky;bottom:0;z-index:5;flex:none;height:72px;background:var(--page);border-top:1px solid var(--line);padding:16px 24px;display:flex;justify-content:flex-end;align-items:flex-start;gap:12px}
+.navblock .btn.icon{padding:0 14px}
+
+.main{display:flex;flex-direction:column;align-items:center;padding:clamp(32px,8vh,72px) 32px 16px}
+.q{display:flex;flex-direction:column;gap:10px;align-items:stretch;width:min(100%,1040px)}
+.cards{display:flex;gap:14px;align-items:stretch;margin-top:8px}
+.card{display:flex;flex-direction:column;background:#fff;filter:var(--shadow);cursor:pointer;text-align:left;position:relative;outline:0 solid transparent;transition:transform .15s;border-radius:4px;overflow:hidden;flex:1 1 0;min-width:0}
+.card .img{aspect-ratio:4/5;overflow:hidden;background:var(--bg)}
+.card .img img{display:block;width:100%;height:100%;object-fit:cover}
+.card .txt{padding:14px 16px;display:flex;flex-direction:column;gap:4px}
+.card .t{font-weight:700;font-size:15px;line-height:22px}
+.card .d{font-size:13px;line-height:20px;color:var(--grey)}
+.card:hover,.card.is-active{outline:2px solid var(--blue);outline-offset:-2px}
+.card:hover .t,.card.is-active .t{color:var(--blue)}
+.note{font-size:14px;line-height:20px;color:var(--red);min-height:20px;margin-top:8px;font-weight:500}
+
+/* lens screens */
+.lens-head{padding:28px 24px 0;display:flex;flex-direction:column;gap:6px}
+.lens-head .eyebrow{color:var(--grey);text-transform:none;font-size:14px;font-weight:500;letter-spacing:0}
+.lens-layout{display:flex;align-items:flex-start;justify-content:center;gap:24px;margin:26px auto 0;padding:0 24px 16px;max-width:1180px;width:100%}
+.lens-head{max-width:1180px;width:100%;margin:0 auto}
+.lens-ctrl{width:300px;flex:none;display:flex;flex-direction:column;gap:12px}
+.lens-ctrl .desc{font-size:14px;line-height:21px;color:var(--grey)}
+.stops{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.stops .btn,.ap-opts .btn{padding:0 2px;height:38px;font-size:13px}
+.ap-opts{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+[data-s="5"] .ap-opts{grid-template-columns:repeat(auto-fit,minmax(70px,1fr))}
+.hero{position:relative;flex:1;min-width:0;aspect-ratio:3/2;overflow:hidden;background:#111;border-radius:4px}
+.hero .lyr{position:absolute;inset:0;overflow:hidden}
+.hero img{position:absolute;max-width:none;display:block}
+#img4{left:0;top:0;width:100%;height:100%;object-fit:cover}
+.hud{z-index:3;position:absolute;left:0;right:0;background:rgba(0,0,0,.55);color:#fff;display:flex;align-items:center;justify-content:space-between;padding:0 14px}
+.hud.top{top:0;height:34px}.hud.bot{bottom:0;height:38px}
+.hud .mode{display:flex;align-items:center;gap:8px;width:180px}
+.hud .ev .label-s{font-size:11px}
+.hud .rec{width:9px;height:9px;border-radius:50%;background:var(--frame)}
+.hud .batt{position:relative;width:28px;height:14px;width:180px;display:flex;justify-content:flex-end}
+.hud .batt b{display:block;width:24px;height:12px;border:1.5px solid #fff;border-radius:2px;position:relative}
+.hud .batt b:before{content:"";position:absolute;left:2px;top:2px;right:6px;bottom:2px;background:#fff}
+.hud .readout{width:180px;font-weight:700;font-size:14px}
+.hud .fval{font-weight:700;font-size:14px}
+.hud .ev{width:180px;display:flex;align-items:center;justify-content:flex-end;gap:8px}
+.evbar{position:relative;width:120px;height:12px}
+.evbar i{position:absolute;background:#fff;width:1px}
+.evbar .base{left:0;top:5px;width:120px;height:2px;background:rgba(255,255,255,.5)}
+.evbar .mk{left:58.5px;top:0;width:3px;height:12px;background:var(--frame);transition:left .45s cubic-bezier(.3,.7,.2,1)}
+.frame-box{position:absolute;z-index:2;border:3px solid var(--frame);border-radius:2px;box-shadow:0 0 0 9999px rgba(0,0,0,.38);transition:left .35s cubic-bezier(.3,.7,.2,1),top .35s cubic-bezier(.3,.7,.2,1),width .35s cubic-bezier(.3,.7,.2,1),height .35s cubic-bezier(.3,.7,.2,1)}
+.guide{position:absolute;z-index:2;border:1px dashed rgba(255,255,255,.85);pointer-events:none}
+.guide span{position:absolute;left:4px;top:2px;font-size:10px;font-weight:700;color:#fff;text-shadow:0 0 3px #000}
+.af{z-index:3;position:absolute;width:12%;height:18%;border:2px solid #7cf0a3;border-radius:3px;transform:translate(-50%,-50%);transition:left .35s,top .35s}
+/* focal screen: photo about 15% smaller, controls take the freed width */
+[data-s="4"] .hero,[data-s="5"] .hero{flex:0 1 640px}
+[data-s="4"] .lens-ctrl,[data-s="5"] .lens-ctrl{width:auto;flex:1 1 0;min-width:300px;max-width:420px}
+[data-s="4"] .stops{grid-template-columns:repeat(4,1fr)}
+.tip{background:var(--blue);color:#fff;border-radius:4px;padding:18px 20px 20px;display:flex;flex-direction:column;gap:6px;position:relative}
+.tip-mm{font-size:12px;font-weight:700;letter-spacing:.6px;text-transform:uppercase;opacity:.85}
+.tip-t{font-family:var(--font-h);font-size:32px;line-height:36px;text-transform:uppercase;font-weight:700}
+.tip-d{font-size:15px;line-height:23px;font-weight:500}
+.tip-sep{height:1px;background:rgba(255,255,255,.35);margin:10px 0 4px}
+.tip .brow{display:flex;justify-content:space-between;align-items:center}
+.tip .pip{border-color:#fff}.tip .pip.f{background:#fff}
+.tip .badge{background:#fff;color:#000}
+.tip-lens{font-size:16px;line-height:22px;font-weight:700;margin-top:6px}
+.tip.swap{animation:tipin .4s ease}
+@keyframes tipin{from{opacity:.3;transform:translateY(6px)}to{opacity:1;transform:none}}
+.best{background:#2b2d2f;color:#fff;border:0;border-radius:4px;padding:16px 18px;display:flex;flex-direction:column;gap:6px;margin-top:6px}
+.best .brow{display:flex;justify-content:space-between;align-items:center}
+.pips{display:flex;gap:5px;align-items:center}
+.pip{width:10px;height:10px;border-radius:50%;border:1.5px solid #fff;transition:background .2s}
+.pip.f{background:#fff}
+.best .badge{background:#fff;color:#000}
+.badge{display:inline-flex;align-items:center;padding:4px 10px;border-radius:999px;background:var(--blue-tint);color:var(--blue);font-weight:600;font-size:12px;line-height:16px;white-space:nowrap}
+.badge.neutral{background:#eceeef;color:var(--ink)}
+.badge.your{background:var(--blue);color:#fff}
+.best .eyebrow{color:#b8bcbf}
+.best .nm b{display:block;font-weight:700;font-size:15px;line-height:22px}
+.best .nm span{font-size:13px;color:#cfd2d4}
+.best .bd{font-size:13px;line-height:19px;color:#cfd2d4}
+.best .warn{font-size:12px;line-height:17px;color:var(--red);font-weight:600}
+
+/* accessories */
+.acc-main{padding:24px 24px 16px}
+.acc-title{display:flex;flex-direction:column;gap:6px}
+.acc-title .sub{display:flex;gap:16px;font-size:14px;line-height:22px}
+.acc-title .sub .n{color:var(--blue);font-weight:600}.acc-title .sub .m{color:var(--grey)}
+.tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:12px;padding-top:18px;align-items:stretch}
+.tile .spec{flex:1}
+.tile .pc{margin-top:auto}
+.matchrow{display:flex;align-items:center;gap:12px;margin-top:10px;padding:12px 16px;background:var(--blue-tint);border-radius:4px;font-size:14px;line-height:20px;flex-wrap:wrap}
+.matchrow .eyebrow{color:var(--grey)}
+.matchrow .ck{width:20px;height:20px;border-radius:50%;background:var(--blue);display:flex;align-items:center;justify-content:center;flex:none}
+.matchrow .ck svg{width:11px;height:11px}
+#btnCart:not(:disabled){background:var(--green);border-color:var(--green)}
+#btnCart:not(:disabled):hover{background:#2f5a18;border-color:#2f5a18}
+.tile{background:#fff;border-radius:4px;padding:12px;display:flex;flex-direction:column;gap:8px;filter:var(--shadow);border:2px solid transparent}
+.tile.sel{border-color:var(--blue)}
+.tile .badge{align-self:flex-start}
+.tile .im{display:block;height:80px;background:var(--bg);cursor:pointer}
+.tile .ttl a{cursor:pointer}
+.tile .ttl a:hover{color:var(--blue);text-decoration:underline;text-underline-offset:3px}
+.tile .im img{width:100%;height:100%;object-fit:contain;display:block;mix-blend-mode:multiply}
+.tile .ttl{font-weight:700;font-size:13px;line-height:18px}
+.tile .spec p{font-size:12px;line-height:17px;color:var(--grey)}
+.tile .spec a{display:block;font-size:12px;color:var(--blue);margin-top:2px}
+.tile .spec a:hover{text-decoration:underline}
+.tile .pc{display:flex;align-items:center;justify-content:space-between}
+.tile .price{font-size:16px;font-weight:700}
+.tile .btn{height:32px;padding:0 16px;font-size:13px}
+.info-tile{min-height:260px;border:1px dashed #b8bcbf;border-radius:4px;padding:16px;display:flex;flex-direction:column;justify-content:center;gap:8px}
+.info-tile .eyebrow{color:var(--grey)}
+.info-tile .big{font-family:var(--font-h);font-size:26px;line-height:30px;text-transform:uppercase}
+.info-tile .small{font-size:13px;line-height:20px;color:var(--grey)}
+.info-tile .cnt{font-size:14px;color:var(--blue);font-weight:600}
+
+/* selection panel */
+.sel-head{background:#fff;padding:16px 24px;box-shadow:0 20px 24px -18px rgba(0,0,0,.18);flex:none;position:relative;z-index:3}
+.sel-head .in{display:flex;flex-direction:column;gap:10px}
+.sel-head .ttl{display:flex;align-items:center;gap:8px;font-family:var(--font-h);font-size:24px;line-height:28px;text-transform:uppercase}
+.count{height:22px;min-width:22px;padding:0 7px;border-radius:999px;background:var(--blue);color:#fff;font-family:var(--font);font-weight:700;font-size:13px;line-height:22px;text-align:center}
+.count.bump{animation:bump .6s cubic-bezier(.3,1.6,.5,1)}
+@keyframes bump{0%{transform:scale(.4)}60%{transform:scale(1.5)}100%{transform:scale(1)}}
+.tot{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.tot .lbl{font-size:13px;color:var(--grey)}
+.tot .amt{font-size:24px;line-height:30px;font-weight:700;border-radius:2px}
+.tot .amt.flash{animation:flash 1.2s ease}
+@keyframes flash{0%,40%{background:var(--blue-tint);color:var(--blue)}100%{background:transparent}}
+.ai-bar{flex:none;height:72px;background:#fff;border-top:1px solid var(--line);padding:14px 24px;display:flex;align-items:center;justify-content:space-between;gap:12px;position:relative;z-index:3}
+.ai-bar p{font-size:13px;line-height:18px;color:var(--grey);max-width:150px}
+.ai-bar .btn{height:36px;padding:0 16px}
+.aside{flex:1;min-height:0;overflow-y:auto;overflow-x:hidden;padding:20px 24px;display:flex;flex-direction:column;gap:16px;scrollbar-width:thin;background:var(--page)}
+.build{background:#fff;padding:12px 16px;font-size:13px;flex:none;border-radius:4px}
+.build .bt{font-weight:700;font-size:14px;line-height:20px;padding-bottom:4px}
+.build .brow{border-top:1px solid var(--line-soft);min-height:30px;display:flex;align-items:center;justify-content:space-between;gap:12px}
+.build .brow .l{color:var(--grey)}
+.build .brow .v{font-weight:700;text-align:right;line-height:17px;padding:5px 0}
+.build .brow .v.empty{font-weight:400;color:var(--muted)}
+.build .brow.hl{animation:hl 2s ease}
+@keyframes hl{0%,45%{background:var(--blue-tint);box-shadow:-16px 0 0 var(--blue-tint),16px 0 0 var(--blue-tint)}100%{background:transparent;box-shadow:-16px 0 0 transparent,16px 0 0 transparent}}
+.pcard{background:#fff;border-radius:4px;padding:16px;display:flex;flex-direction:column;gap:10px;filter:var(--shadow);position:relative;flex:none}
+.pcard .pim{height:170px;background:var(--bg);overflow:hidden}
+.pcard .pim img{width:100%;height:100%;object-fit:contain;display:block;mix-blend-mode:multiply}
+.pcard .badges{display:flex;gap:8px;align-self:flex-start}
+.pcard .pt{font-weight:700;font-size:15px;line-height:21px}
+.pcard .pd{font-size:13px;line-height:20px;color:var(--grey)}
+.pcard .more{display:flex;gap:8px;align-items:center;font-weight:600;font-size:13px;color:var(--blue);text-align:left}
+.pcard .more .chev{display:inline-block;transform:rotate(180deg);transition:transform .2s;font-size:11px}
+.pcard.open .more .chev{transform:rotate(0)}
+.pcard .details{display:none;font-size:13px;line-height:19px;color:var(--grey)}
+.pcard.open .details{display:block}
+.pcard .pprice{font-size:20px;font-weight:700}
+.pcard .btn{width:100%}
+.pcard .x{position:absolute;right:14px;top:14px;width:28px;height:28px;border-radius:50%;background:#fff;display:flex;align-items:center;justify-content:center;box-shadow:0 1px 4px rgba(0,0,0,.2)}
+.pcard .x svg{width:16px;height:16px;fill:#6e7276}
+.pcard .x:hover svg{fill:#000}
+.pcard.new{animation:ring 2.2s ease}
+@keyframes ring{0%{opacity:0;translate:0 -24px}18%{opacity:1;translate:0 0;box-shadow:0 0 0 4px rgba(0,116,189,.9)}60%{box-shadow:0 0 0 8px rgba(0,116,189,.25)}100%{box-shadow:0 0 0 0 rgba(0,116,189,0)}}
+.col-right[hidden]{display:none}
+.res-top{padding:16px 24px 0;display:flex;justify-content:space-between;align-items:center}
+.res-top .btn.icon{height:32px;padding:0 10px}
+.btn.sm{height:28px;padding:0 10px 0 6px;font-size:13px;gap:4px}
+.btn.sm svg{width:14px;height:14px}
+.res-title{display:flex;justify-content:space-between;align-items:flex-end;gap:16px}
+.selbar{position:fixed;left:0;right:0;bottom:0;z-index:20;background:#fff;color:var(--ink);border-top:4px solid var(--blue);box-shadow:0 -12px 32px rgba(0,0,0,.35);display:flex;align-items:center;gap:28px;padding:16px 28px}
+.selbar[hidden]{display:none}
+.sb-toggle{display:none}
+.sb-sum{display:flex;align-items:center;gap:24px;flex:none}
+.sb-sum .ttl{display:flex;align-items:center;gap:8px;font-family:var(--font-h);font-size:22px;line-height:26px;text-transform:uppercase;color:var(--ink)}
+.selbar .tot .lbl{color:var(--grey)}
+.selbar .tot .amt{font-size:28px;line-height:34px;color:var(--ink)}
+.selbar #btnCart{height:48px;padding:0 28px;font-size:15px}
+.sb-sum{padding-right:28px;border-right:1px solid var(--line)}
+.sb-sum .tot{gap:12px}
+.sb-items{display:flex;gap:12px;overflow-x:auto;flex:1;min-width:0;padding:4px 0;scrollbar-width:thin}
+.sitem{position:relative;flex:none;display:flex;align-items:center;gap:10px;background:var(--page);color:#111;border-radius:4px;padding:6px 36px 6px 6px;max-width:260px}
+.sitem img{width:48px;height:48px;object-fit:contain;mix-blend-mode:multiply;background:var(--bg);flex:none}
+.sitem .sbody{display:flex;flex-direction:column;gap:6px;min-width:0}
+.qty{display:inline-flex;align-items:center;align-self:flex-start;border:1px solid var(--line);border-radius:999px;background:#fff;height:28px}
+.qty button{width:28px;height:26px;font-size:16px;line-height:1;color:var(--blue);font-weight:700}
+.qty button:disabled{color:var(--muted);cursor:not-allowed}
+.qty span{min-width:22px;text-align:center;font-size:13px;font-weight:700}
+.sitem .sn{font-size:12px;line-height:16px;font-weight:600;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+.sitem .x{position:absolute;right:6px;top:6px;width:22px;height:22px;border-radius:50%;background:#fff;display:flex;align-items:center;justify-content:center;box-shadow:0 1px 3px rgba(0,0,0,.2)}
+.sitem .x svg{width:12px;height:12px;fill:#6e7276}
+.sitem.new{animation:ring 2.2s ease}
+.layout.has-bar .col-left{padding-bottom:110px}
+.layout.solo{justify-content:center}
+.layout.solo .col-left{flex:0 1 min(calc(100% - 360px),1280px)}
+.res{padding:28px 24px 8px;display:flex;flex-direction:column;gap:20px}
+.res-grid{display:flex;gap:20px;align-items:stretch}
+.rcard{background:#fff;border-radius:4px;filter:var(--shadow);padding:20px;display:flex;flex-direction:column;gap:10px}
+.rcard.lens{padding-left:24px;flex:3.6 1 0;min-width:0;flex-direction:row;gap:42px;align-items:stretch}
+.rcard.lens .lim{flex:0 0 40%;display:flex;flex-direction:row;gap:10px;min-width:0;align-self:flex-start}
+.car{position:relative;flex:1;min-width:0;aspect-ratio:1/1;background:#fff;overflow:hidden}
+.car a{display:block;width:100%;height:100%;padding:24px;cursor:pointer}
+.car img{width:100%;height:100%;object-fit:contain;display:block;mix-blend-mode:multiply;filter:brightness(1.045)}
+.plink:hover{color:var(--blue);text-decoration:underline;text-underline-offset:3px}
+.rcard .badge.your{background:var(--blue-tint);color:var(--blue)}
+.rcard .badges{display:flex;gap:8px;flex-wrap:wrap}
+.car-btn{position:absolute;top:50%;transform:translateY(-50%);width:32px;height:32px;border-radius:50%;background:#fff;box-shadow:0 1px 4px rgba(0,0,0,.25);display:flex;align-items:center;justify-content:center}
+.car-btn svg{width:14px;height:14px}
+.car-btn.prev{left:8px}.car-btn.next{right:8px}
+.car-btn:hover{background:var(--blue-tint)}
+.thumbs{flex:none;width:52px;position:relative}
+.thumbs-in{position:absolute;inset:0;display:flex;flex-direction:column;gap:6px;overflow-y:auto;scrollbar-width:none}
+.thumb{flex:none;width:100%;aspect-ratio:1/1;border:2px solid transparent;background:#fff;padding:0;opacity:.75}
+.thumb{padding:4px}
+.thumb img{width:100%;height:100%;object-fit:contain;display:block;mix-blend-mode:multiply;filter:brightness(1.045)}
+.thumb.on{border-color:var(--blue);opacity:1}
+.rcard.lens .lim img{width:100%;height:100%;object-fit:contain;display:block;mix-blend-mode:multiply}
+.rcard.lens .lbody{flex:1;min-width:0;display:flex;flex-direction:column;gap:10px}
+.rcard.cam{flex:1 1 0;min-width:0}
+.rcard.cam .rim{height:120px}
+.rcard.cam .rt{font-size:21px;line-height:28px}
+.rcard .rim{height:220px;background:#fff;padding:8px;overflow:hidden}
+.rcard .rim img{width:100%;height:100%;object-fit:contain;display:block;mix-blend-mode:multiply;filter:brightness(1.045)}
+.rcard .rt{font-weight:700;font-size:24px;line-height:32px}
+.res .h-xl,.acc-title .h-xl{font-size:18px;line-height:26px}
+.rcard .rp{font-size:20px;font-weight:700}
+.rcard .res-cta{margin:0}
+.prow{display:flex;align-items:center;flex-wrap:wrap;gap:8px 16px;margin-top:auto}
+.rcard .rd{font-size:14px;line-height:21px;color:var(--grey)}
+.checks{display:flex;flex-direction:column;gap:16px;margin:4px 0;max-width:400px}
+.ldesc{max-width:400px;margin-top:10px;padding-top:16px;border-top:1px solid var(--line)}
+.checks li{list-style:none;display:flex;gap:10px;align-items:flex-start;font-size:14px;line-height:20px}
+.checks .ck{flex:none;width:20px;height:20px;border-radius:50%;background:var(--blue);display:flex;align-items:center;justify-content:center}
+.checks .sub-d{color:inherit}
+.checks .ck svg{width:11px;height:11px}
+.checks .ck.warn{background:#b8860b}
+.compat{background:var(--blue-tint);border-radius:4px;padding:14px 18px;display:flex;align-items:center;gap:12px;font-size:14px;line-height:20px;color:var(--ink)}
+.compat .ck{flex:none;width:24px;height:24px;border-radius:50%;background:var(--blue);display:flex;align-items:center;justify-content:center}
+.compat .ck svg{width:13px;height:13px}
+
+/* ---------- very large monitors: results page is 2000px wide, centred ---------- */
+@media(min-width:2000px){
+  .res-top,.res,.acc-main{max-width:2000px;margin-left:auto;margin-right:auto;width:100%}
+}
+
+/* ---------- mobile ---------- */
+@media(max-width:760px){
+  #stage{min-width:0}
+  .layout{flex-direction:column}
+  .layout.solo .col-left,.col-left{flex:1 1 auto;width:100%}
+  .crumbs{padding:12px 16px 0;min-height:0}
+  .crumb{gap:8px;min-height:44px;padding-bottom:10px}
+  .crumb .txt .eyebrow{display:none}
+  .crumb .txt .name{font-size:12px;line-height:16px}
+  .crumb .dot{margin-top:0;width:22px;height:22px}
+  .main{padding:24px 16px 16px}
+  .h-xl{font-size:26px;line-height:32px}
+  .cards{flex-wrap:wrap}
+  .card{flex:0 0 calc(50% - 7px)}
+  .lens-head{padding:20px 16px 0}
+  .lens-layout{flex-direction:column-reverse;padding:0 16px 16px;margin-top:16px}
+  [data-s="4"] .hero,[data-s="5"] .hero{flex:none;width:100%}
+  [data-s="4"] .lens-ctrl,[data-s="5"] .lens-ctrl{width:100%;max-width:none;min-width:0;flex:none}
+  .tip-t{font-size:26px;line-height:30px}
+  .hud .mode,.hud .batt,.hud .readout,.hud .ev{width:auto}
+  .hud .ev{gap:4px}.evbar{width:80px}
+  .navblock{padding:16px;gap:8px}
+  .res-top{padding:12px 16px 0}
+  .res{padding:16px 16px 8px}
+  .res-title{flex-direction:column;align-items:flex-start}
+  .res-grid{flex-direction:column}
+  .rcard.lens{flex-direction:column;gap:16px;padding:16px}
+  .rcard.lens .lim{width:100%;flex:none}
+  .checks,.ldesc{max-width:none}
+  .acc-main{padding:16px 16px 8px}
+  .tiles{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .matchrow{gap:8px}
+  .layout.has-bar .col-left{padding-bottom:84px}
+  .selbar{flex-direction:column;align-items:stretch;gap:0;padding:0 16px}
+  .sb-sum{padding:12px 0;border-right:0;gap:10px;flex-wrap:wrap;align-items:center;cursor:pointer}
+  .sb-sum .ttl{font-size:15px;line-height:20px;flex:1 1 auto}
+  .sb-sum .tot{flex:none}
+  .selbar .tot .lbl{font-size:11px;line-height:14px}
+  .selbar .tot .amt{font-size:20px;line-height:24px}
+  .sb-toggle{display:flex;width:32px;height:32px;border-radius:50%;align-items:center;justify-content:center;color:var(--blue);background:var(--blue-tint);flex:none}
+  .sb-toggle svg{width:16px;height:16px;transition:transform .2s}
+  .selbar.open .sb-toggle svg{transform:rotate(180deg)}
+  .selbar #btnCart{display:none;order:5;flex:1 1 100%;height:44px;cursor:pointer}
+  .selbar.open #btnCart{display:flex}
+  .sb-items{display:none;flex-direction:column;overflow-x:hidden;overflow-y:auto;max-height:52vh;gap:10px;padding:0 0 14px}
+  .selbar.open{top:0;height:100vh;height:100dvh;border-top:0;z-index:50;padding-top:env(safe-area-inset-top)}
+  .selbar.open .sb-items{display:flex;flex:1 1 auto;min-height:0;max-height:none}
+  .selbar.open .sb-sum{border-bottom:1px solid var(--line);margin-bottom:12px;padding-bottom:14px}
+  .sitem{max-width:none;width:100%;padding:10px 44px 10px 10px;gap:14px}
+  .sitem img{width:72px;height:72px}
+  .sitem .sn{font-size:14px;line-height:20px;-webkit-line-clamp:3}
+  .sitem .x{right:10px;top:50%;transform:translateY(-50%)}
+}
+.toast{position:fixed;left:50%;bottom:28px;transform:translateX(-50%);background:#111;color:#fff;font-size:13px;padding:12px 20px;border-radius:999px;box-shadow:0 8px 24px rgba(0,0,0,.25);z-index:100;opacity:0;pointer-events:none;transition:opacity .2s}
+.toast.on{opacity:1}
+</style>
+</head>
+<body>
+<div id="stage">
+  <div id="hdr"></div>
+  <div class="layout">
+    <div class="col-left">
+      <div class="crumbs" id="crumbs"></div>
+      <div class="body" id="body">
+
+        <!-- 3 · Photo type -->
+        <section class="screen" data-s="3">
+          <div class="main"><div class="q">
+            <p class="eyebrow" style="color:var(--grey)">Question 1 of 3</p>
+            <h1 class="h-xl">What type of photo would you like to focus on?</h1>
+            <div class="cards" id="ptypes"></div>
+            <p class="note" id="ptype-note" role="status"></p>
+          </div></div>
+        </section>
+
+        <!-- 4 · Focal length -->
+        <section class="screen" data-s="4">
+          <div class="lens-head">
+            <p class="eyebrow">Question 2 of 3</p>
+            <h1 class="h-xl">Choose your focal length</h1>
+            <p class="eyebrow">Move between the options and watch your frame grow or shrink.</p>
+          </div>
+          <div class="lens-layout">
+            <div class="lens-ctrl">
+              <div class="stops" id="stops"></div>
+              <div class="tip" id="focalTip" aria-live="polite"><span class="tip-mm" id="tipMm"></span><strong class="tip-t" id="tipT"></strong><p class="tip-d" id="tipD"></p></div>
+              <div class="desc"><p>These are illustrative photos only, meant to help you understand how focal length works.</p></div>
+            </div>
+            <div class="hero" id="hero4">
+              <div class="lyr"><img id="img4" src="img/c-nature-big.jpg" alt="Red squirrel leaping across water with a nut in its mouth"></div>
+              <div id="guides"></div>
+              <div class="frame-box" id="frameBox"></div>
+              <div class="hud top"><div class="mode"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="#fff" stroke-width="1.8" stroke-linejoin="round"><path d="M3 8h4l2-3h6l2 3h4v11H3z"/><circle cx="12" cy="13" r="3.5"/></svg></div><span></span><div class="batt"><b></b></div></div>
+              <div class="hud bot"><div class="readout" id="focalReadout">50mm</div><div class="ev"><span class="label-s">−3</span><div class="evbar"><i class="base"></i><i style="left:0;top:2px;height:8px"></i><i style="left:30px;top:3px;height:6px"></i><i style="left:60px;top:2px;height:8px"></i><i style="left:90px;top:3px;height:6px"></i><i style="left:120px;top:2px;height:8px"></i><i class="mk" style="left:58.5px"></i></div><span class="label-s">+3</span></div></div>
+            </div>
+          </div>
+        </section>
+
+        <!-- 5 · Aperture -->
+        <section class="screen" data-s="5">
+          <div class="lens-head">
+            <p class="eyebrow">Question 3 of 3</p>
+            <h1 class="h-xl">Choose your aperture</h1>
+            <p class="eyebrow">Pick an f-number to see how light and background blur change.</p>
+          </div>
+          <div class="lens-layout">
+            <div class="lens-ctrl">
+              <div class="ap-opts" id="apOpts"></div>
+              <div class="tip" id="apTip" aria-live="polite"><span class="tip-mm" id="atMm"></span><strong class="tip-t" id="atT"></strong><p class="tip-d" id="atD"></p>
+                <div class="tip-sep"></div>
+                <div class="brow"><span class="label-m">Budget impact</span><span class="pips"><i class="pip" id="p1"></i><i class="pip" id="p2"></i><i class="pip" id="p3"></i><span class="badge" id="bLevel">Mid</span></span></div>
+                <strong class="tip-lens" id="bName"></strong></div>
+              <p class="desc">These are illustrative photos only, meant to help you understand how aperture works.</p>
+            </div>
+            <div class="hero" id="hero5">
+              <div class="lyr" id="lyrBlur"><img id="img5b" src="img/c-nature-big.jpg" alt=""></div>
+              <div class="lyr" id="lyrSharp"><img id="img5" src="img/c-nature-big.jpg" alt="Red squirrel, cropped to your chosen focal length"></div>
+              <div class="hud top"><div class="mode"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="#fff" stroke-width="1.8" stroke-linejoin="round"><path d="M3 8h4l2-3h6l2 3h4v11H3z"/><circle cx="12" cy="13" r="3.5"/></svg></div><span></span><div class="batt"><b></b></div></div>
+              <div class="af" id="af"></div>
+              <div class="hud bot"><div class="readout" id="focalReadout5">50mm</div><div class="fval" id="fVal">F2.8</div><div class="ev"><span class="label-s">−3</span><div class="evbar"><i class="base"></i><i style="left:0;top:2px;height:8px"></i><i style="left:30px;top:3px;height:6px"></i><i style="left:60px;top:2px;height:8px"></i><i style="left:90px;top:3px;height:6px"></i><i style="left:120px;top:2px;height:8px"></i><i class="mk" id="evMk5"></i></div><span class="label-s">+3</span></div></div>
+            </div>
+          </div>
+        </section>
+
+        <!-- 6 · Accessories -->
+        <section class="screen" data-s="6">
+          <div class="res-top"><button class="btn tertiary sm" id="btnBack2"><svg viewBox="0 0 16 16"><path d="M10 3L5 8l5 5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>Back</button><button class="btn tertiary icon" id="btnRestart2" aria-label="Restart" title="Restart"><svg viewBox="0 0 18 18"><path d="M1.016 0.75H1.94746C2.18037 0.75 2.34665 0.949597 2.34665 1.18246L2.28012 4.44254C3.74383 2.21371 6.30537 0.75 9.16621 0.783266C13.7237 0.783266 17.4162 4.50907 17.3829 9.03327C17.3829 13.5907 13.6904 17.25 9.13294 17.25C7.03717 17.25 5.07447 16.4516 3.61076 15.1542C3.44438 14.9879 3.44438 14.7218 3.61076 14.5555L4.27608 13.8902C4.40915 13.7571 4.64196 13.7571 4.80834 13.8902C5.9726 14.9214 7.46963 15.5202 9.13294 15.5202C12.7589 15.5202 15.6531 12.626 15.6531 9C15.6531 5.40726 12.7589 2.47984 9.13294 2.47984C6.50486 2.47984 4.24277 4.07661 3.21157 6.33871L7.4031 6.23891C7.63596 6.23891 7.80229 6.40524 7.80229 6.63811V7.53629C7.80229 7.76915 7.63596 7.93548 7.4031 7.93548H1.016C0.816407 7.93548 0.61681 7.76915 0.61681 7.53629V1.14919C0.61681 0.949597 0.816407 0.75 1.016 0.75Z"/></svg></button></div>
+          <div class="res" id="res"></div>
+          <div class="acc-main">
+            <div class="acc-title">
+              <h1 class="h-xl">Add Accessories</h1>
+              <div class="matchrow" id="matchRow"></div>
+            </div>
+            <div class="tiles" id="tiles"></div>
+          </div>
+        </section>
+
+      </div>
+      <div class="navblock" id="bar">
+        <button class="btn tertiary icon" id="btnRestart" aria-label="Restart"><svg viewBox="0 0 18 18"><path d="M1.016 0.75H1.94746C2.18037 0.75 2.34665 0.949597 2.34665 1.18246L2.28012 4.44254C3.74383 2.21371 6.30537 0.75 9.16621 0.783266C13.7237 0.783266 17.4162 4.50907 17.3829 9.03327C17.3829 13.5907 13.6904 17.25 9.13294 17.25C7.03717 17.25 5.07447 16.4516 3.61076 15.1542C3.44438 14.9879 3.44438 14.7218 3.61076 14.5555L4.27608 13.8902C4.40915 13.7571 4.64196 13.7571 4.80834 13.8902C5.9726 14.9214 7.46963 15.5202 9.13294 15.5202C12.7589 15.5202 15.6531 12.626 15.6531 9C15.6531 5.40726 12.7589 2.47984 9.13294 2.47984C6.50486 2.47984 4.24277 4.07661 3.21157 6.33871L7.4031 6.23891C7.63596 6.23891 7.80229 6.40524 7.80229 6.63811V7.53629C7.80229 7.76915 7.63596 7.93548 7.4031 7.93548H1.016C0.816407 7.93548 0.61681 7.76915 0.61681 7.53629V1.14919C0.61681 0.949597 0.816407 0.75 1.016 0.75Z"/></svg></button>
+        <button class="btn secondary" id="btnBack"><svg viewBox="0 0 16 16"><path d="M10 3L5 8l5 5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>Back</button>
+        <button class="btn" id="btnNext" hidden><span id="nextTxt">Next</span><svg viewBox="0 0 16 16"><path d="M6 3l5 5-5 5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+      </div>
+    </div>
+
+
+  </div>
+</div>
+<div class="selbar" id="selBar" hidden>
+  <div class="sb-sum">
+    <div class="ttl"><span>Your selection</span><span class="count" id="count">1</span></div>
+    <div class="tot"><div><div class="lbl">Kit total</div><div class="amt" id="amt">£0.00</div></div></div>
+    <button type="button" class="sb-toggle" id="sbToggle" aria-expanded="false" aria-label="Show selection"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10l5-5 5 5"/></svg></button>
+    <button class="btn" id="btnCart" disabled>Add all to basket</button>
+  </div>
+  <div class="sb-items" id="cards"></div>
+</div>
+<div class="toast" id="toast"></div>
+<script src="shared.js"></script>
+<script>
+/* ============================ DATA ============================ */
+const CHECK = '<svg viewBox="0 0 13 13"><path fill-rule="evenodd" clip-rule="evenodd" d="M11.958 3.02263C12.2753 3.33993 12.2753 3.85438 11.958 4.17168L5.37488 10.7548C5.05758 11.0721 4.54314 11.0721 4.22583 10.7548L1.04201 7.57095C0.724711 7.25365 0.724712 6.7392 1.04201 6.4219C1.35931 6.1046 1.87376 6.1046 2.19106 6.4219L4.80036 9.0312L10.8089 3.02263C11.1262 2.70533 11.6407 2.70533 11.958 3.02263Z" fill="#fff"/></svg>';
+const XMARK = '<svg viewBox="0 0 24 24"><path d="M18.364 7.75741C18.9497 7.17162 18.9497 6.22187 18.364 5.63609C17.7782 5.0503 16.8284 5.0503 16.2426 5.63609L12 9.87874L7.75735 5.6361C7.17156 5.05031 6.22181 5.05031 5.63603 5.6361C5.05024 6.22189 5.05024 7.17163 5.63603 7.75742L9.87867 12.0001L5.63604 16.2427C5.05025 16.8285 5.05025 17.7782 5.63604 18.364C6.22183 18.9498 7.17157 18.9498 7.75736 18.364L12 14.1214L16.2426 18.364C16.8284 18.9498 17.7782 18.9498 18.3639 18.364C18.9497 17.7782 18.9497 16.8285 18.3639 16.2427L14.1213 12.0001L18.364 7.75741Z"/></svg>';
+const STORE = 'https://www.canon.co.uk/store/';
+
+/* Photo types: only "Nature" is wired up in this prototype. */
+const PTYPES = [
+  {id:'Portraits',img:'c-portraits.jpg',pos:'50% 40%'},
+  {id:'Nature',img:'c-nature.jpg',pos:'45% 45%',live:true},
+  {id:'Landscape',img:'c-landscape.jpg',pos:'50% 60%'},
+  {id:'Sport',img:'c-sport.jpg',pos:'45% 55%'},
+  {id:'Food',img:'c-food.jpg',pos:'55% 55%'}
+];
+
+/* Products (real names and prices from the Canon UK Store, December 2026) */
+const PRODUCTS = {
+  camera:{id:'camera',img:'img/r6ii.jpg',badge:'RF mount',title:'Canon EOS R6 Mark II Mirrorless Camera Body',desc:'Full-frame hybrid camera for stills and video.',
+    details:'24.2 MP full-frame sensor, up to 40 fps electronic shooting, Dual Pixel CMOS AF II with subject tracking for people, animals and vehicles, and up to 8 stops of image stabilisation.',
+    price:1699.99,cta:'Change camera',ctaAct:'change-camera',anchor:true},
+  battery:{id:'battery',img:'img/a-battery.jpg',badge:'Accessory',title:'Canon LP-E6P Battery Pack',desc:'Spare battery.',details:'Genuine Canon rechargeable battery for the EOS R series. Carry a spare to extend your shooting time.',price:109.99},
+  grip:{id:'grip',img:'img/a-grip.jpg',badge:'Accessory',title:'Canon BG-R20 Battery Grip',desc:'Extended shooting and vertical handling.',details:'Holds two batteries for longer sessions and adds comfortable controls for vertical shooting.',price:489.99},
+  mic:{id:'mic',img:'img/a-mic.jpg',badge:'Accessory',title:'Canon DM-E1D Directional Stereo Microphone',desc:'Clear digital sound for video.',details:'Fits the Multi-function shoe and records clear stereo sound straight to the camera.',price:259.99},
+  flash:{id:'flash',img:'img/a-el5.jpg',badge:'Accessory',title:'Canon Speedlite EL-5 Flash',desc:'Control light in tricky conditions.',details:'Compact flash for the Multi-function shoe, for portraits, events and low light.',price:349.99},
+  bag:{id:'bag',img:'img/a-bag.jpg',badge:'Accessory',title:'Canon CB-TS100 Sling Camera Bag, Grey',desc:'Carry body and lens.',details:'A light sling bag for a mirrorless body and a lens.',price:23.99},
+  strap:{id:'strap',img:'img/a-strap.jpg',badge:'Accessory',title:'Canon ER-L1 Wide Strap',desc:'Comfortable neck strap.',details:'A wide, strong strap for your EOS R series body.',price:34.99}
+};
+const TAGS = {battery:'Battery',grip:'Battery',mic:'Microphone',flash:'Lighting',bag:'Carrying',strap:'Carrying'};
+const TILES = [
+  {id:'battery',name:'Spare battery',spec:'Handy on long shoots, trips and cold days, when one battery is not enough.',code:'6537C001',url:STORE+'canon-lp-e6p-battery-pack/6537C001/'},
+  {id:'grip',name:'Battery grip',spec:'Useful for all-day events and wildlife, with extra power and a better hold in portrait.',code:'6762C001',url:STORE+'canon-bg-r20-battery-grip/6762C001/'},
+  {id:'mic',name:'Stereo microphone',spec:'Great for vlogs and interviews, when you want clear voices instead of wind and room noise.',code:'5138C001',url:STORE+'canon-dm-e1d-directional-stereo-microphone/5138C001/'},
+  {id:'flash',name:'Speedlite flash',spec:'Helps indoors, at evening events and in dim light, to lift shadows on faces.',code:'5654C004',url:STORE+'canon-speedlite-el-5-flash/5654C004/'},
+  {id:'bag',name:'Sling camera bag',spec:'Perfect for travel and days out: carry your camera and lens light and ready.',code:'6873C003',url:STORE+'canon-cb-ts100-sling-camera-bag-grey/6873C003/'},
+  {id:'strap',name:'Wide neck strap',spec:'Comfortable on long walks and hikes, keeping your camera close and safe.',code:'4898C001',url:STORE+'canon-er-l1-wide-strap/4898C001/'}
+];
+
+/* RF lenses: focal range, widest aperture, price */
+const LENSES = [
+  {id:'rf35',name:'RF 35mm F1.8 IS Macro STM',short:'RF 35mm F1.8',sub:'Prime · opens to F1.8',min:35,max:35,f:1.8,price:557.99,img:'img/l-35-18.jpg',code:'2973C005',url:STORE+'canon-rf-35mm-f1-8-is-macro-stm-lens/2973C005/',d:'A bright, compact prime with macro close-ups and built-in stabilisation.'},
+  {id:'rf50-12',name:'RF 50mm F1.2 L USM',short:'RF 50mm F1.2 L',sub:'Prime · opens to F1.2',min:50,max:50,f:1.2,price:2589.99,img:'img/l-50-12.jpg',code:'2959C005',url:STORE+'canon-rf-50mm-f1-2l-usm-lens/2959C005/',d:'The widest opening: the brightest picture and the softest background. Large and the most expensive choice.'},
+  {id:'rf50-18',name:'RF 50mm F1.8 STM',short:'RF 50mm F1.8',sub:'Prime · opens to F1.8',min:50,max:50,f:1.8,price:215.99,img:'img/l-50-18.jpg',code:'4515C005',url:STORE+'canon-rf-50mm-f1-8-stm-lens/4515C005/',d:'Bright and light: a soft background and good low-light results at a very friendly price.'},
+  {id:'rf85',name:'RF 85mm F2 Macro IS STM',short:'RF 85mm F2 Macro',sub:'Prime · opens to F2',min:85,max:85,f:2,price:602.99,img:'img/l-85-2.jpg',code:'4234C005',url:STORE+'canon-rf-85mm-f2-macro-is-stm-lens/4234C005/',d:'A short telephoto with a creamy background, close focusing and image stabilisation.'},
+  {id:'rf24-70',name:'RF 24-70mm F2.8 L IS USM',short:'RF 24-70mm F2.8 L',sub:'Zoom · constant F2.8',min:24,max:70,f:2.8,price:2629.99,img:'img/l-24-70.jpg',code:'3680C005',url:STORE+'canon-rf-24-70mm-f2-8l-is-usm-lens/3680C005/',d:'Bright and flexible: one professional zoom for many shots, with a gentle background blur.'},
+  {id:'rf100-500',name:'RF 100-500mm F4.5-7.1 L IS USM',short:'RF 100-500mm F4.5-7.1 L',sub:'Telephoto zoom · F4.5 at 100mm',min:100,max:500,f:4.5,price:2843.99,img:'img/l-100-500.jpg',code:'4112C005',url:STORE+'canon-rf-100-500mm-f4-5-7-1l-is-usm-lens/4112C005/',d:'Long reach for wildlife and sport, with strong stabilisation. A big step up in price and weight.'},
+  {id:'rf100-400',name:'RF 100-400mm F5.6-8 IS USM',short:'RF 100-400mm F5.6-8',sub:'Telephoto zoom · F5.6 at 100mm',min:100,max:400,f:5.6,price:719.99,img:'img/l-100-400.jpg',code:'5050C005',url:STORE+'canon-rf-100-400mm-f5-6-8-is-usm-lens/5050C005/',d:'An affordable telephoto zoom to get close to distant subjects. Best in good light.'}
+];
+/* extra gallery photos (Canon Store product page) */
+const GALLERY = {'rf24-70':['01','02','03','04','05','06','07'].map(n=>'img/l-24-70-'+n+'.jpg'),'rf50-18':['001','002','003','004','05','06','07','08'].map(n=>'img/l-50-18-'+n+'.jpg')};
+LENSES.forEach(l=>{
+  PRODUCTS[l.id] = {id:l.id,kind:'lens',img:(GALLERY[l.id]||[l.img])[0],badge:'RF mount',title:'Canon '+l.name+' Lens',desc:l.sub,details:l.d,price:l.price,cta:'View product',ctaAct:'view',url:l.url};
+});
+const galleryOf = id => GALLERY[id] || [PRODUCTS[id].img];
+const qtyOf = id => (S.qty&&S.qty[id])||1;
+const isLens = id => PRODUCTS[id] && PRODUCTS[id].kind==='lens';
+const lensOf = items => items.find(isLens) || null;
+
+/* Focal stops. The sample photo is a 24 mm view; other stops show a smaller part of it. */
+const STOPS = [
+  {mm:24, t:'Wide: shows the animal in its habitat. Good for landscapes and scenes with context.'},
+  {mm:35, t:'Classic wide: a natural view with a little space around your subject.'},
+  {mm:50, t:'Natural view: everyday shots, close to what the eye sees.'},
+  {mm:70, t:'Short telephoto: details and portraits with gentle compression.'},
+  {mm:85, t:'Portrait length: separates your subject from the background.'},
+  {mm:100,t:'Telephoto: distant subjects, tight framing and strong background compression.'},
+  {mm:135,t:'Long telephoto: wildlife that will not let you come close.'}
+];
+const BASE_MM = 24;
+const SUBJ = {x:.47,y:.36};     // squirrel, as a fraction of the photo
+const frameOf = mm => { const w = BASE_MM/mm; return {w, cx:Math.min(1-w/2,Math.max(w/2,SUBJ.x)), cy:Math.min(1-w/2,Math.max(w/2,SUBJ.y))}; };
+
+const APERTURES = [1.2,1.8,2,2.8,4.5,5.6];
+const APTIPS = {
+  1.2:['Widest opening','Lets in the most light and gives the softest background. Choose it for night, low light and a subject that stands out. Lenses are large and cost the most.'],
+  1.8:['Very bright','Bright picture and a very soft background. Great in low light and for portraits. Lenses are compact and often affordable.'],
+  2:['Bright and soft','Soft background and good low-light results, with a bit more of the subject in focus. A good all-round choice for close subjects.'],
+  2.8:['Balanced','Bright enough for dim light, with a gentle background blur. One lens can cover many shots. Mid-size and mid-price.'],
+  4.5:['Sharper scene','More of the picture is in focus, and light is still fine outdoors. Choose it when you need reach and sharpness more than blur.'],
+  5.6:['Everything sharp','Sharp from front to back. Best in daylight, with smaller, lighter and cheaper lenses. Less background blur.']
+};
+const AP_PHOTO = {2.8:'img/f-2.8.jpg',4.5:'img/f-4.5.jpg',5.6:'img/f-5.6.jpg'};   // real shots; other apertures use the simulated blur
+const BLUR = {1.2:9,1.8:7,2:6,2.8:4.2,4.5:1.6,5.6:.6};   // extra background blur in px at 900 px wide
+/* best lens: the cheapest one that covers the focal length and opens at least as wide as requested */
+function pickLens(mm,f){
+  const cover = LENSES.filter(l=>mm>=l.min && mm<=l.max);
+  const ok = cover.filter(l=>l.f<=f+1e-6).sort((a,b)=>a.price-b.price);
+  if(ok.length) return {lens:ok[0],fallback:false};
+  return {lens:cover.sort((a,b)=>a.f-b.f)[0],fallback:true};
+}
+
+const CRUMBS = [['Step 1','Type of photo'],['Step 2','Focal length'],['Step 3','Aperture']];
+
+/* ============================ STATE ============================ */
+const fresh = () => ({screen:3,ptype:null,focal:null,aperture:null,items:['camera'],qty:{},lens:null,slide:0,focalPreview:2,apPreview:3});
+let S = fresh();
+let history = [];
+let lastAdded = null, busy = false;
+const $ = (s,r=document) => r.querySelector(s);
+const $$ = (s,r=document) => [...r.querySelectorAll(s)];
+const clone = o => JSON.parse(JSON.stringify(o));
+const money = n => '£' + n.toLocaleString('en-GB',{minimumFractionDigits:2,maximumFractionDigits:2});
+const toast = msg => { const t=$('#toast'); t.textContent=msg; t.classList.add('on'); clearTimeout(toast.t); toast.t=setTimeout(()=>t.classList.remove('on'),2400); };
+
+/* ============================ RENDER ============================ */
+const FIRST_SCREEN = [3,4,5];
+const canVisit = i => i===0 || (i===1 && !!S.ptype) || (i===2 && S.focal!=null);
+function renderCrumbs(){
+  const idx = S.screen-3;   // results screen (6) = 3: every step done
+  $('#crumbs').innerHTML = CRUMBS.map((c,i)=>{
+    const k = i<idx?'done':i===idx?'active':'todo';
+    const dot = k==='done' ? `<div class="dot done">${CHECK}</div>` : k==='active' ? `<div class="dot active">${i+1}</div>` : `<div class="dot todo">${i+1}</div>`;
+    const can = canVisit(i), cur = idx===i;
+    return `<button class="crumb ${i<=idx?'reached':''} ${can?'can':''}" data-step="${i}" ${can?'':'aria-disabled="true"'} ${cur?'aria-current="step"':''}>${dot}<div class="txt"><span class="eyebrow">${c[0]}</span><span class="nrow"><span class="name">${c[1]}</span></span></div></button>`;
+  }).join('');
+}
+function renderBar(){
+  const pristine = S.screen===3 && !history.length && S.items.length===1;
+  $('#btnRestart').disabled = pristine;
+  $('#btnBack').lastChild.textContent = history.length ? 'Back' : 'Back to product page';
+  $('#btnNext').hidden = !(S.screen===4 || S.screen===5);
+  $('#nextTxt').textContent = S.screen===5 ? 'See results' : 'Next';
+}
+function renderBuild(){}
+function renderCards(){
+  const box = $('#cards');
+  box.innerHTML = '';
+  const rank = id => id==='camera'?0:isLens(id)?1:2;
+  [...S.items].sort((a,b)=>rank(a)-rank(b)).forEach(id=>{
+    const p = PRODUCTS[id];
+    const el = document.createElement('div');
+    el.className = 'sitem' + (id===lastAdded?' new':'');
+    el.dataset.id = id;
+    el.innerHTML = `<img src="${p.img}" alt=""><div class="sbody"><span class="sn">${p.title.replace('Canon ','').replace(' Lens','')}</span><div class="qty" role="group" aria-label="Quantity"><button type="button" data-q="-1" aria-label="Decrease quantity"${qtyOf(id)<=1?' disabled':''}>−</button><span>${qtyOf(id)}</span><button type="button" data-q="1" aria-label="Increase quantity">+</button></div></div><button class="x" aria-label="Remove ${p.title}" data-act="remove">${XMARK}</button>`;
+    box.appendChild(el);
+  });
+  lastAdded = null;
+}
+function renderHead(){
+  const total = S.items.reduce((a,id)=>a+PRODUCTS[id].price*qtyOf(id),0);
+  const n = S.items.reduce((a,id)=>a+qtyOf(id),0), c = $('#count'), prevN = renderHead.n||0;
+  c.hidden = n===0; c.textContent = n;
+  if(n>prevN){ c.classList.remove('bump'); void c.offsetWidth; c.classList.add('bump'); const a=$('#amt'); a.classList.remove('flash'); void a.offsetWidth; a.classList.add('flash'); }
+  renderHead.n = n;
+  $('#amt').textContent = n ? money(total) : '£0.00';
+  $('#btnCart').disabled = n===0;
+}
+const accCount = () => S.items.filter(i=>TILES.some(t=>t.id===i)).length;
+function renderMatch(){
+  const L = S.lens ? PRODUCTS[S.lens].title.replace('Canon ','').replace(' Lens','') : null;
+  $('#matchRow').innerHTML = `<span class="ck">${CHECK}</span><b>Fits your lens and camera</b><span>Compatible with <b>EOS R6 Mark II</b>${L?' and <b>'+L+'</b>':''}</span>`;
+}
+function renderTiles(){
+  $('#tiles').innerHTML = TILES.map(t=>{
+    const p = PRODUCTS[t.id], sel = S.items.includes(t.id);
+    return `<div class="tile${sel?' sel':''}" data-tile="${t.id}">
+      <a class="im" href="${t.url}" target="_blank" rel="noopener" aria-label="${p.title}"><img src="${p.img}" alt=""></a>
+      <span class="badge">${TAGS[t.id]}</span>
+      <p class="ttl"><a href="${t.url}" target="_blank" rel="noopener">${p.title}</a></p>
+      <div class="spec"><p>${t.spec}</p></div>
+      <div class="pc"><span class="price">${money(p.price)}</span>
+        <button class="btn tile-cta ${sel?'':'secondary'}" aria-pressed="${sel}">${sel?'Added':'Add'}</button></div>
+    </div>`;
+  }).join('');
+  renderMatch();
+}
+function renderResults(){
+  const id = S.lens; if(!id) return;
+  const lensIn = S.items.includes(id), camIn = S.items.includes('camera');
+  const addBtn = (k,on) => `<button class="btn res-cta ${on?'':'secondary'}" data-res="${k}" aria-pressed="${on}">${on?'Added':'Add'}</button>`;
+  const L = LENSES.find(l=>l.id===id), P = PRODUCTS[id];
+  const mm = STOPS[S.focal].mm, A = APERTURES[S.aperture];
+  const focalOk = mm>=L.min && mm<=L.max, apOk = L.f<=A+1e-6;
+  const ck = ok => `<span class="ck${ok?'':' warn'}">${CHECK}</span>`;
+  const fRest = STOPS[S.focal].t.split(/:\s(.*)/)[1];
+  const focalTxt = L.min===L.max ? `Focal length <b>${mm}mm</b>: ${fRest}` : `Focal length <b>${L.min}-${L.max}mm</b>, including your ${mm}mm: ${fRest}`;
+  const apDesc = APTIPS[A][1].split(/(?<=\.)\s/)[0];
+  const apTxt = L.f===A ? `Aperture: <b>f/${A}</b>, exactly what you chose.` : apOk ? `Aperture: opens to <b>f/${L.f}</b>, wider than the f/${A} you chose.` : `Aperture: opens to <b>f/${L.f}</b>, the widest available at ${mm}mm.`;
+  const cam = PRODUCTS.camera;
+  const gal = galleryOf(id);
+  if(renderResults.id!==id){ renderResults.id = id; S.slide = 0; }
+  if(S.slide>=gal.length) S.slide = 0;
+  $('#res').innerHTML = `
+    <div class="res-title"><div><p class="eyebrow" style="color:var(--grey)">Your results</p><h1 class="h-xl">Your lens matches your needs</h1></div>
+      <button type="button" class="btn secondary"><svg viewBox="0 0 18 18" aria-hidden="true"><path d="M7 2.6l1.5 4L12.4 8 8.5 9.4 7 13.4 5.5 9.4 1.6 8l3.9-1.4z"/><path d="M13.6 9.4l.8 2 2 .8-2 .8-.8 2-.8-2-2-.8 2-.8z"/></svg>Ask AI companion</button></div>
+    <div class="res-grid">
+      <div class="rcard lens">
+        <div class="lim">
+          ${gal.length>1?`<div class="thumbs"><div class="thumbs-in">${gal.map((g,i)=>`<button class="thumb${i===S.slide?' on':''}" data-thumb="${i}" aria-label="Photo ${i+1}"><img src="${g}" alt=""></button>`).join('')}</div></div>`:''}
+          <div class="car"><a href="${L.url}" target="_blank" rel="noopener" aria-label="${P.title}"><img src="${gal[S.slide]}" alt=""></a>
+            ${gal.length>1?`<button class="car-btn prev" aria-label="Previous photo" data-car="-1"><svg viewBox="0 0 16 16"><path d="M10 3L5 8l5 5" fill="none" stroke="#000" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button><button class="car-btn next" aria-label="Next photo" data-car="1"><svg viewBox="0 0 16 16"><path d="M6 3l5 5-5 5" fill="none" stroke="#000" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>`:''}
+          </div>
+        </div>
+        <div class="lbody">
+          <span class="badges"><span class="badge your">Compatible with EOS R6 Mark II</span></span>
+          <p class="rt"><a class="plink" href="${L.url}" target="_blank" rel="noopener">${P.title}</a></p>
+          <ul class="checks">
+            <li>${ck(true)}<span>Great for <b>${S.ptype.toLowerCase()}</b> photography</span></li>
+            <li>${ck(focalOk)}<span>${focalTxt}</span></li>
+            <li>${ck(apOk)}<span>${apTxt} <span class="sub-d">${apDesc}</span></span></li>
+          </ul>
+          <div class="prow"><p class="rp">${money(P.price)}</p>${addBtn('lens',lensIn)}</div>
+        </div>
+      </div>
+      <div class="rcard cam">
+        <span class="badges"><span class="badge your">Compatible with ${L.short}</span></span>
+        <div class="rim"><img src="${cam.img}" alt=""></div>
+        <p class="rt">${cam.title}</p>
+        <p class="rd">${cam.desc}</p>
+        <div class="prow"><p class="rp">${money(cam.price)}</p>${addBtn('camera',camIn)}</div>
+      </div>
+    </div>`;
+}
+function renderTypes(){
+  $('#ptypes').innerHTML = PTYPES.map(p=>`<button class="card ${S.ptype===p.id?'is-active':''}" data-ptype="${p.id}"><div class="img"><img src="img/${p.img}" alt="" style="object-position:${p.pos}"></div><div class="txt"><p class="t">${p.id}</p></div></button>`).join('');
+}
+function showScreen(){
+  renderTypes();
+  if(S.focal!=null) S.focalPreview = S.focal;
+  if(S.aperture!=null) S.apPreview = S.aperture;
+  $('#selBar').hidden = S.screen!==6;
+  $('.layout').classList.toggle('solo', S.screen!==6);
+  $('.layout').classList.toggle('has-bar', S.screen===6);
+  $('#crumbs').hidden = S.screen===6;
+  $('#bar').hidden = S.screen===6;
+  $$('.screen').forEach(s=>s.classList.toggle('on', +s.dataset.s===S.screen));
+  window.scrollTo(0,0);
+  if(S.screen===3) $('#ptype-note').textContent='';
+  if(S.screen===4) renderFocal();
+  if(S.screen===5) renderAperture();
+  if(S.screen===6){ renderResults(); renderTiles(); }
+  renderCrumbs(); renderBar();
+}
+function renderAll(){ showScreen(); renderBuild(); renderHead(); renderCards(); }
+
+/* ---------- focal length ---------- */
+function buildStops(){
+  $('#stops').innerHTML = STOPS.map((s,i)=>`<button class="btn secondary" data-i="${i}">${s.mm} mm</button>`).join('');
+}
+const pct = v => (v*100)+'%';
+function renderFocal(){
+  const i = S.focalPreview, st = STOPS[i], fr = frameOf(st.mm);
+  $$('#stops .btn').forEach((b,k)=>{ b.classList.toggle('secondary',k!==i); });
+  const fb = $('#frameBox');
+  fb.style.width = pct(fr.w); fb.style.height = pct(fr.w); fb.style.left = pct(fr.cx-fr.w/2); fb.style.top = pct(fr.cy-fr.w/2);
+  const gb = $('#guides');
+  if(!gb.children.length) gb.innerHTML = [50,135].map(mm=>{ const g=frameOf(mm); return `<div class="guide" style="left:${pct(g.cx-g.w/2)};top:${pct(g.cy-g.w/2)};width:${pct(g.w)};height:${pct(g.w)}"><span>${mm}</span></div>`; }).join('');
+  $('#focalReadout').textContent = st.mm+'mm';
+  const [ttl,rest] = st.t.split(/:\s(.*)/);
+  $('#tipMm').textContent = st.mm+' mm lens'; $('#tipT').textContent = ttl; $('#tipD').textContent = rest;
+  const tp = $('#focalTip'); tp.classList.remove('swap'); void tp.offsetWidth; tp.classList.add('swap');
+}
+function setFocal(i){ S.focalPreview = i; S.focal = i; renderFocal(); renderBuild(); }
+
+/* ---------- aperture ---------- */
+function renderAperture(){
+  const mm = STOPS[S.focal!=null?S.focal:S.focalPreview].mm;
+  // offer only apertures that some lens can reach at this focal length
+  const widest = Math.min(...LENSES.filter(l=>mm>=l.min && mm<=l.max).map(l=>l.f));
+  const avail = APERTURES.map((a,i)=>i).filter(i=>APERTURES[i]>=widest-1e-6);
+  if(!avail.includes(S.apPreview)) S.apPreview = avail.reduce((b,i)=>Math.abs(i-S.apPreview)<Math.abs(b-S.apPreview)?i:b,avail[0]);
+  if(S.aperture!=null && !avail.includes(S.aperture)) S.aperture = null;
+  $('#apOpts').innerHTML = avail.map(i=>`<button class="btn secondary" data-i="${i}">f/${APERTURES[i]}</button>`).join('');
+  const A = APERTURES[S.apPreview];
+  const {lens,fallback} = pickLens(mm,A);
+  const eff = Math.max(A,lens.f), fr = frameOf(mm);
+  $$('#apOpts .btn').forEach(b=>b.classList.toggle('secondary',+b.dataset.i!==S.apPreview));
+  // crop the photo to the framing chosen on the previous screen
+  const hero = $('#hero5'), W = hero.clientWidth, H = hero.clientHeight;
+  const iw = W/fr.w, ih = H/fr.w, left = -(fr.cx-fr.w/2)*iw, top = -(fr.cy-fr.w/2)*ih;
+  const geo = `width:${iw}px;height:${ih}px;left:${left}px;top:${top}px`;
+  const real = AP_PHOTO[eff];
+  const src = real || 'img/c-nature-big.jpg';
+  if(!$('#img5').src.endsWith(src)){ $('#img5').src = src; $('#img5b').src = src; }
+  $('#img5').style.cssText = geo; $('#img5b').style.cssText = geo;
+  // background blur grows with a wider opening; the subject stays sharp
+  const blur = real ? 0 : (BLUR[eff]!=null?BLUR[eff]:BLUR[5.6]) * (W/900) * Math.min(2,1+ (1/fr.w-1)*.08);
+  const ev = -2*Math.log2(eff/2.8);
+  const bright = 1+Math.max(-3,Math.min(3,ev))*.07;
+  const sx = (SUBJ.x-(fr.cx-fr.w/2))/fr.w*100, sy = (SUBJ.y-(fr.cy-fr.w/2))/fr.w*100;
+  const rx = Math.min(150,26/fr.w), ry = Math.min(150,22/fr.w);
+  const mask = `radial-gradient(ellipse ${rx}% ${ry}% at ${sx}% ${sy}%, #000 45%, transparent 100%)`;
+  const lb = $('#lyrBlur'), ls = $('#lyrSharp');
+  lb.style.cssText = real ? 'display:none' : `filter:blur(${blur}px) brightness(${bright});transform:scale(1.05);transition:filter .5s`;
+  ls.style.cssText = real ? `filter:brightness(${bright});transition:filter .5s` : `filter:brightness(${bright});-webkit-mask-image:${mask};mask-image:${mask};transition:filter .5s`;
+  const af = $('#af'); af.style.left = sx+'%'; af.style.top = sy+'%';
+  $('#focalReadout5').textContent = mm+'mm';
+  $('#fVal').textContent = 'F'+eff;
+  $('#evMk5').style.left = (Math.min(117,Math.max(0,60+ev*20))-1.5)+'px';
+  $('#evMk5').title = (ev>0?'+':'')+ev.toFixed(1)+' EV';
+  const lvl = lens.price<300?1:lens.price<1000?2:3;
+  [1,2,3].forEach(n=>$('#p'+n).classList.toggle('f',n<=lvl));
+  $('#bLevel').textContent = ['','Low','Mid','High'][lvl];
+  $('#bName').textContent = lens.name;
+  const tp = APTIPS[A];
+  $('#atMm').textContent = 'f/'+A+' aperture'; $('#atT').textContent = tp[0]; $('#atD').textContent = tp[1];
+  const at = $('#apTip'); at.classList.remove('swap'); void at.offsetWidth; at.classList.add('swap');
+  renderAperture.lens = lens;
+}
+
+/* ============================ NAVIGATION ============================ */
+const snapshot = () => clone(S);
+function go(to,snap){ history.push(snap||snapshot()); S.screen = to; renderAll(); }
+function back(){
+  if(busy) return;
+  if(!history.length){ location.href = 'product.html'; return; }   // first screen: back to the camera page
+  S = history.pop(); renderBuild.prev = null; renderAll();
+}
+function restart(){ if(busy) return; S = fresh(); history = []; renderBuild.prev = {camera:'EOS R6 Mark II'}; renderHead.n = 1; renderAll(); }
+function addItem(id){ if(S.items.includes(id)) return; S.items.push(id); lastAdded = id; }
+function removeItem(id){ S.items = S.items.filter(i=>i!==id); if(S.qty) delete S.qty[id]; }
+
+document.addEventListener('click',e=>{
+  const t = e.target;
+  const crumb = t.closest('button.crumb');
+  if(crumb){
+    const i = +crumb.dataset.step;
+    const to = FIRST_SCREEN[i];
+    if(!busy && canVisit(i) && to!==S.screen) go(to);
+    return;
+  }
+  const pt = t.closest('[data-ptype]');
+  if(pt && S.screen===3){
+    const def = PTYPES.find(p=>p.id===pt.dataset.ptype);
+    if(!def.live){ $('#ptype-note').textContent = 'This prototype follows the Nature path. Please choose Nature.'; return; }
+    const snap = snapshot(); S.ptype = def.id; go(4,snap); return;
+  }
+  const st = t.closest('#stops .btn');
+  if(st){ setFocal(+st.dataset.i); return; }
+  const ap = t.closest('#apOpts .btn');
+  if(ap){ S.apPreview = +ap.dataset.i; S.aperture = S.apPreview; renderAperture(); renderBuild(); return; }
+
+  if(innerWidth<=760 && t.closest('.sb-sum') && !t.closest('#btnCart')){
+    const bar = $('#selBar'); bar.classList.toggle('open'); $('#sbToggle').setAttribute('aria-expanded',bar.classList.contains('open')); return;
+  }
+  if(t.closest('#btnNext')){
+    const snap = snapshot();
+    if(S.screen===4){ S.focal = S.focalPreview; go(5,snap); }
+    else if(S.screen===5){
+      S.aperture = S.apPreview;
+      const {lens} = pickLens(STOPS[S.focal!=null?S.focal:S.focalPreview].mm, APERTURES[S.apPreview]);
+      S.items = S.items.filter(i=>!isLens(i));      // swap an earlier lens for the new match
+      S.lens = lens.id; addItem(lens.id); go(6,snap);
+    }
+    return;
+  }
+  if(t.closest('#btnBack') || t.closest('#btnBack2')){ back(); return; }
+  if(t.closest('#btnRestart') || t.closest('#btnRestart2')){ restart(); return; }
+  if(t.closest('#btnCart')){ toast('Kit added to basket (prototype only).'); return; }
+
+  const cb = t.closest('[data-car]'), th = t.closest('[data-thumb]');
+  if(cb||th){ const n = galleryOf(S.lens).length; S.slide = th ? +th.dataset.thumb : (S.slide+ +cb.dataset.car+n)%n; renderResults(); return; }
+  const rc = t.closest('.res-cta');
+  if(rc){
+    const id = rc.dataset.res==='lens' ? S.lens : 'camera';
+    if(S.items.includes(id)) removeItem(id); else addItem(id);
+    renderResults(); renderTiles(); renderHead(); renderCards(); return;
+  }
+  const tile = t.closest('[data-tile]');
+  if(tile && t.closest('.tile-cta')){
+    const id = tile.dataset.tile;
+    if(S.items.includes(id)) removeItem(id); else addItem(id);
+    renderTiles(); renderBuild(); renderHead(); renderCards(); return;
+  }
+  const more = t.closest('.pcard .more');
+  if(more){ const c = more.closest('.pcard'); c.classList.toggle('open'); more.setAttribute('aria-expanded',c.classList.contains('open')); return; }
+  const qb = t.closest('.sitem [data-q]');
+  if(qb){
+    const id = qb.closest('.sitem').dataset.id;
+    S.qty = S.qty||{}; S.qty[id] = Math.min(99,Math.max(1,qtyOf(id)+ +qb.dataset.q));
+    renderHead(); renderCards(); return;
+  }
+  const act = t.closest('.sitem [data-act]');
+  if(act){
+    const id = act.closest('.sitem').dataset.id, a = act.dataset.act;
+    if(a==='remove'){ removeItem(id); if(S.screen===6){ renderTiles(); renderResults(); } renderBuild(); renderHead(); renderCards(); }
+    else if(a==='view'){ window.open(PRODUCTS[id].url,'_blank','noopener'); }
+    else if(a==='change-camera'){ location.href = 'index.html'; }
+  }
+});
+
+/* keep the selection panel under the header and inside the viewport */
+function sizeRight(){
+
+}
+addEventListener('scroll',sizeRight,{passive:true});
+function fit(){ sizeRight(); if(S.screen===5) renderAperture(); }
+addEventListener('resize',fit);
+
+buildStops();
+renderBuild.prev = {camera:'EOS R6 Mark II'};
+renderAll();
+fit();
+</script>
+</body>
+</html>

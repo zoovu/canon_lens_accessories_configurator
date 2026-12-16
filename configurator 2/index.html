@@ -1,0 +1,185 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mirrorless Cameras – Canon UK Store (prototype)</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700;800&family=Antonio:wght@700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="shared.css">
+<style>
+:root{--store-green:#3b6f1e}
+.nav2{height:50px;display:flex;align-items:center;justify-content:center;gap:34px;font-size:13px;font-weight:500;color:var(--ink);white-space:nowrap}
+.nav2 a{cursor:default}
+.plp-h1{font-family:var(--font-h);font-weight:700;font-size:64px;line-height:64px;color:#000;margin-top:34px;text-transform:uppercase;letter-spacing:.5px}
+.plp-p{font-size:15px;line-height:24px;color:var(--ink);margin-top:22px}
+.plp-p+.plp-p{margin-top:16px}
+.rm{display:inline-flex;align-items:center;gap:8px;color:var(--blue);font-weight:500;font-size:14px;margin-top:34px}
+.rm svg{width:16px;height:16px}
+.plp{display:grid;grid-template-columns:320px minmax(0,1fr);gap:48px;margin-top:22px;align-items:start}
+/* filters */
+.fl{border:1px solid var(--line-soft);border-top:0;background:#fff}
+.fl-h{background:#2b62b0;background:var(--blue);color:#fff;font-weight:700;font-size:15px;padding:0 16px;height:48px;display:flex;align-items:center}
+.fl-row{display:flex;align-items:center;justify-content:space-between;padding:0 16px;height:48px;border-bottom:1px solid var(--line-soft);font-size:13px}
+.fl-sw{display:inline-block;width:44px;height:24px;border-radius:12px;background:#6e7276;position:relative}
+.fl-sw:after{content:"";position:absolute;left:3px;top:3px;width:18px;height:18px;border-radius:50%;background:#fff}
+.fl-note{margin:16px;border:1px solid #d9a4a4;background:#fbeeee;padding:12px 14px;font-size:13px;line-height:20px;display:flex;justify-content:space-between;gap:12px;align-items:center}
+.fl-sec{height:48px;display:flex;align-items:center;justify-content:space-between;padding:0 16px;font-weight:700;font-size:13px;background:var(--bg);border-top:1px solid var(--line-soft)}
+.fl-sec.open{background:#fff}
+.fl-sec svg{width:14px;height:14px;flex:none}
+.fl-opt{display:flex;align-items:center;gap:10px;padding:0 16px;height:48px;border-top:1px solid var(--line-soft);font-size:13px}
+.fl-cat{display:block;padding:0 12px;margin:0 16px 8px;border:1px solid var(--line-soft);height:36px;line-height:34px;font-size:13px}
+.cb{width:14px;height:14px;border:1px solid #6e7276;flex:none}
+.pr-box{padding:16px}
+.pr-box p{font-size:13px;line-height:20px;color:var(--ink)}
+.slider{position:relative;height:14px;margin:18px 6px 6px}
+.slider:before{content:"";position:absolute;left:0;right:0;top:6px;height:3px;background:var(--blue)}
+.slider i{position:absolute;top:0;width:14px;height:14px;border-radius:50%;background:var(--blue)}
+.slider i:first-child{left:-7px}.slider i:last-child{right:-7px}
+.pr-vals{display:flex;justify-content:space-between;font-size:11px;margin-top:-34px;margin-bottom:26px}
+.pr-in{display:flex;align-items:flex-end;gap:12px;font-size:11px}
+.pr-in div{flex:1}
+.pr-in span.f{display:flex;align-items:center;height:36px;border:1px solid var(--line);margin-top:4px;padding:0 12px;gap:10px;color:var(--muted);font-size:12px}
+/* toolbar */
+.tbar{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.tbar .l{display:flex;gap:0;align-items:stretch}
+.vbtn{height:44px;padding:0 14px;border:1px solid var(--line);font-size:13px;font-weight:500;display:flex;align-items:center;gap:8px;background:#fff}
+.vbtn+.vbtn{border-left:0}
+.vbtn.on{border-color:var(--blue);color:var(--blue)}
+.vbtn svg{width:15px;height:15px}
+.sort{height:44px;width:320px;margin-left:12px;padding:0 16px;border:1px solid var(--line);font-size:13px;color:var(--ink);display:flex;align-items:center;justify-content:space-between;background:#fff}
+.pager{display:flex;align-items:center;gap:14px;font-size:13px;color:var(--muted)}
+.pager b{border:1px solid var(--line);padding:11px 14px;font-weight:500;color:var(--ink);display:flex;gap:14px;align-items:center}
+.res{font-size:13px;color:var(--ink);margin:18px 0 18px}
+.grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:44px 24px;padding-bottom:40px}
+.pc{display:flex;flex-direction:column;min-width:0}
+.pc .im{position:relative;background:var(--bg);aspect-ratio:1/1;width:100%;display:block}
+.pc .im img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.qv{position:absolute;left:50%;bottom:14px;transform:translateX(-50%);height:30px;padding:0 24px;border:1.5px solid var(--blue);background:#fff;color:var(--blue);border-radius:999px;font-size:12px;font-weight:700;letter-spacing:.3px;display:flex;align-items:center}
+.thumbs{display:grid;grid-template-columns:repeat(3,1fr)}
+.thumbs div{position:relative;aspect-ratio:4/3;overflow:hidden;background:#fff}
+.thumbs img{width:100%;height:100%;object-fit:cover;display:block}
+.thumbs .more{position:absolute;inset:0;background:rgba(255,255,255,.75);display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:600;color:var(--ink)}
+.pc .nm{font-size:15px;line-height:21px;color:#000;font-weight:700;margin-top:14px}
+.pc .nm:hover{text-decoration:underline}
+.pc .rt{display:flex;align-items:center;gap:8px;font-size:12px;color:var(--ink);margin-top:6px}
+.pc .rt .stars{font-size:17px;letter-spacing:0}
+.tag{display:inline-flex;align-items:center;gap:6px;background:var(--red);color:#fff;font-weight:700;font-size:11px;letter-spacing:.3px;padding:5px 10px;border-radius:2px;text-transform:uppercase;margin-top:12px;align-self:flex-start;border:0}
+.col{font-size:12px;margin-top:14px;padding-bottom:14px;border-bottom:1px solid var(--line-soft)}
+.kit{display:flex;justify-content:space-between;align-items:center;font-size:12px;font-weight:700;padding:14px 0 10px;border-bottom:1px solid var(--line-soft)}
+.kit svg{width:12px;height:12px}
+.pc ul{list-style:disc;margin:12px 0 0 14px;display:flex;flex-direction:column;gap:12px;font-size:12px;line-height:18px;color:var(--ink)}
+.pc .pr{font-size:18px;font-weight:700;margin-top:20px}
+.pc .was{font-size:11px;color:var(--muted);margin-top:6px}.pc .was s{margin-right:8px}.pc .was .sv{color:var(--red)}
+.pc .mo{font-size:11px;color:var(--blue);margin-top:10px}
+.pc .del{font-size:11px;color:var(--store-green);margin-top:14px;display:flex;gap:8px;align-items:center}
+.pc .stk{font-size:11px;color:var(--store-green);margin-top:12px}
+.atb{margin-top:16px;align-self:flex-start;height:40px;padding:0 24px;border-radius:999px;background:var(--store-green);color:#fff;font-weight:700;font-size:12px;letter-spacing:.4px;display:flex;align-items:center;gap:8px}
+.atb svg{width:14px;height:14px}
+.wl{display:flex;gap:8px;align-items:center;color:var(--blue);font-size:12px;margin-top:14px}
+.cmp{margin-top:14px;border:1px solid var(--line);height:40px;display:flex;align-items:center;gap:10px;padding:0 12px;font-size:13px}
+.seo{max-width:1000px;padding:20px 0 80px;font-size:13px;line-height:21px;color:var(--ink)}
+.toast{position:fixed;left:50%;bottom:28px;transform:translateX(-50%);background:#111;color:#fff;font-size:13px;padding:12px 20px;border-radius:999px;box-shadow:0 8px 24px rgba(0,0,0,.25);z-index:100;opacity:0;pointer-events:none;transition:opacity .2s}
+.toast.on{opacity:1}
+@media(max-width:1100px){.grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+</style>
+</head>
+<body>
+<div id="hdr"></div>
+<nav class="nav2 wrapx"><a>Cameras</a><a>Ink, Toner &amp; Paper</a><a>Printers &amp; Office</a><a>Lenses</a><a>Video Cameras &amp; Camcorders</a><a>Accessories &amp; More Products</a><a>Gifts &amp; Buying Guides</a><a>Offers</a></nav>
+<main class="wrapx">
+  <div class="bc" style="padding-top:6px"><a>Home</a><i></i><a>Cameras</a><i></i><span class="cur">Mirrorless Cameras</span></div>
+  <h1 class="plp-h1">Mirrorless Cameras</h1>
+  <p class="plp-p">Mirrorless cameras and lenses can form a compact camera system to produce powerful, creative images. Cutting-edge technology and features are packed into a smaller body, helping you to reach corners your DSLR can’t.</p>
+  <p class="plp-p">Creativity is at every csc camera’s core. Discover Canon’s industry leading EOS R and EOS M mirrorless ranges.</p>
+  <div class="rm">Read more <svg viewBox="0 0 16 16" fill="none" stroke="#0074bd" stroke-width="1.5"><circle cx="8" cy="8" r="6.5"/><path d="M5.5 7l2.5 2.5L10.5 7"/></svg></div>
+
+  <div class="plp">
+    <aside class="fl">
+      <div class="fl-h">Filters</div>
+      <div class="fl-row"><span>Hide out of stock items</span><i class="fl-sw"></i></div>
+      <div class="fl-note"><span>You are also viewing out of stock items.</span><svg width="24" height="24" viewBox="0 0 22 22" fill="none" stroke="#323232" stroke-width="1.5" stroke-linecap="round"><circle cx="11" cy="11" r="9.5"/><path d="M7.5 7.5l7 7M14.5 7.5l-7 7"/></svg></div>
+      <div class="fl-sec open" style="border-top:0">Category <svg viewBox="0 0 16 16" fill="none" stroke="#323232" stroke-width="1.6"><path d="M3 10l5-5 5 5"/></svg></div>
+      <a class="fl-cat">Beginners Mirrorless Cameras (3)</a><a class="fl-cat">Mid Range Mirrorless Cameras (9)</a><a class="fl-cat">Professional Mirrorless Cameras (5)</a>
+      <div class="fl-sec open">Price <svg viewBox="0 0 16 16" fill="none" stroke="#323232" stroke-width="1.6"><path d="M3 10l5-5 5 5"/></svg></div>
+      <div class="pr-box">
+        <p>Use the slider or text box to adjust your price range</p>
+        <div style="display:flex;justify-content:space-between;font-size:11px;margin-top:14px"><span>£ 559</span><span>£ 7,000</span></div>
+        <div class="slider" style="margin-top:8px"><i></i><i></i></div>
+        <div class="pr-in" style="margin-top:20px"><div>Min<span class="f">£ &nbsp;&nbsp;559</span></div><span style="padding-bottom:12px">–</span><div>Max<span class="f">£ &nbsp;&nbsp;7000</span></div></div>
+      </div>
+      <div class="fl-sec open">Colour <svg viewBox="0 0 16 16" fill="none" stroke="#323232" stroke-width="1.6"><path d="M3 10l5-5 5 5"/></svg></div>
+      <div class="fl-opt"><i class="cb"></i>Black (16)</div>
+      <div id="fl-more"></div>
+    </aside>
+
+    <section>
+      <div class="tbar">
+        <div class="l">
+          <button class="vbtn on"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.3"><rect x="1.5" y="1.5" width="5" height="5"/><rect x="9.5" y="1.5" width="5" height="5"/><rect x="1.5" y="9.5" width="5" height="5"/><rect x="9.5" y="9.5" width="5" height="5"/></svg>Grid</button>
+          <button class="vbtn"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.3"><rect x="1.5" y="2" width="13" height="3"/><rect x="1.5" y="6.5" width="13" height="3"/><rect x="1.5" y="11" width="13" height="3"/></svg>List</button>
+          <div class="sort">Sort By: Best Sellers <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="#323232" stroke-width="1.5"><path d="M3 6l5 5 5-5"/></svg></div>
+        </div>
+        <div class="pager"><span>‹</span><b>1 <svg width="10" height="10" viewBox="0 0 16 16" fill="none" stroke="#323232" stroke-width="2"><path d="M3 6l5 5 5-5"/></svg></b><span>/ 2</span><span style="color:#000">›</span></div>
+      </div>
+      <div class="res">16 results</div>
+      <div class="grid" id="grid"></div>
+      <p class="seo">Packing a DSLR cameras punch in a compact body, mirrorless cameras offer fast frame rates and powerful auto-focus and extra customisation to help put a professional ahead of their competition.</p>
+    </section>
+  </div>
+</main>
+<div class="toast" id="toast">This is a prototype: only the first camera opens a product page.</div>
+<script src="shared.js"></script>
+<script>
+const CHEV = '<svg viewBox="0 0 16 16" fill="none" stroke="#323232" stroke-width="1.6"><path d="M3 6l5 5 5-5"/></svg>';
+document.getElementById('fl-more').innerHTML = ['Connectivity','Continuous Shooting Speed','Features','Good for','Lens Mount','Kit Configuration','Level','Megapixel','Movies','Sensor size','Type','Weight (kg)','Promotions']
+  .map(n=>`<div class="fl-sec">${n} ${CHEV}</div>`).join('');
+/* id, name, tag, was/save, from, rating, count, bullets, extra thumbs, kit option */
+const CAMS = [
+ ['r6ii','Canon EOS R6 Mark II Mirrorless Camera Body','SALE','£ 1,699.99','£ 2,199.99','£ 500.00','£ 70.84','4.6','251',8,true,['Full-frame mirrorless camera that lets hybrid shooters master their craft','40 fps, Dual Pixel CMOS AF II, 24.2 megapixel, 8-stop in-body Image Stabilizer¹','4K 60p video², Bluetooth & Wi-Fi connectivity, Max ISO 102,400'],'product.html'],
+ ['r5ii','Canon EOS R5 Mark II Mirrorless Camera Body','£ 450 CASHBACK','£ 4,499.99','','','£ 187.50','4.5','108',11,true,['Full-frame mirrorless camera for advanced photographers and filmmakers','Up to 30 fps with Pre-capture, 45 MP stills and 8K 60p RAW video','Dual Pixel Intelligent AF with Action Priority AF and Eye Control AF']],
+ ['r7','Canon EOS R7 Mirrorless Camera Body','SALE','£ 1,089.99','£ 1,449.99','£ 360.00','£ 45.42','4.5','654',8,true,['Superb for enthusiast photography, especially wildlife, sport and action','32.5 MP, APS-C sensor, 15 fps¹, up to 7-stop IS², Dual Pixel CMOS AF II','4K movies, Wi-Fi and Bluetooth, YouTube live streaming³, Vari-Angle screen']],
+ ['r6iii','Canon EOS R6 Mark III Mirrorless Camera Body','£ 200 CASHBACK','£ 2,799.99','','','','4.8','16',11,false,['A versatile full-frame camera for those who need speed and detail','32.5MP sensor, up to 40fps burst shooting¹, Dual Pixel CMOS AF II','Wi-Fi², 8.5-stop IS³, up to 7K RAW video, dual card slots']],
+ ['r50','Canon EOS R50 Mirrorless Camera Body, Black','SALE','£ 589.99','£ 749.99','£ 160.00','','4.6','320',8,false,['Perfect for content creators who shoot stills and videos','Dual Pixel CMOS AF II, 24.2 MP, APS-C sensor, 12/15 fps¹, UHD 4K 30p video','Wi-Fi and Bluetooth®, Vari-Angle Touchscreen, Multi-Function Smart Shoe'],null,'10 of 320 reviewers received a sample product or took part in a promotion'],
+ ['r50v','Canon EOS R50 V Mirrorless Camera Body','SALE','£ 529.99','£ 729.99','£ 200.00','','4.7','35',6,false,['A video-first camera with interchangeable lenses','4K 60p recording¹, Dual Pixel CMOS Auto Focus, APS-C sensor','6K oversampling, Canon Log 3, Wi-Fi'],null,'9 of 35 reviewers received a sample product or took part in a promotion'],
+ ['r10','Canon EOS R10 Mirrorless Camera Body','SALE','£ 839.99','£ 999.99','£ 160.00','','4.5','375',8,false,['For enthusiasts and content creators wanting to be more creative','Dual Pixel CMOS AF II, deep learning, 15/23 fps (mech/elec shutter)','24.2 MP, APS-C Sensor, up to 4K 60p video, Wi-Fi and Bluetooth']],
+ ['r8','Canon EOS R8 Mirrorless Camera Body','SALE','£ 1,229.99','£ 1,629.99','£ 400.00','','4.6','214',8,false,['For powerful portraits, wide-open landscapes and amazing video','24.2 MP, full-frame sensor, up to 40 fps¹, Dual Pixel CMOS AF II, max ISO 102,400²','4K/60p movies, Full HD/180p, Canon Log 3, advanced video functions']],
+ ['r6v','Canon EOS R6 V Mirrorless Camera Body','','£ 2,399.99','','','','3.7','6',3,false,['A video-first camera with interchangeable lenses','Full-frame sensor, 7K 60p RAW, Open Gate recording','In-body image stabilisation, vertical video, Dual Pixel CMOS AF II']],
+ ['r1','Canon EOS R1 Mirrorless Camera Body','£ 650 CASHBACK','£ 6,999.99','','','','4.7','19',11,false,['Full-frame mirrorless camera for professional action photographers','40 fps shooting, 1/64,000 sec max shutter speed, 24 MP stacked sensor','Dual Pixel Intelligent AF with Action Priority AF and Cross Type AF']],
+ ['r3','Canon EOS R3 Mirrorless Camera Body','£ 650 CASHBACK','£ 5,499.99','','','','4.7','169',8,false,['Full-frame mirrorless camera for professional action photographers','30 fps RAW, 1/64,000 sec top shutter speed, 24 MP back-illuminated stacked sensor','Up to ISO 102,400 (expands to 204,800), Up to 8-stop IS¹, 6K RAW video']],
+ ['r8ii','Canon EOS R8 Mark II Mirrorless Camera Body','','£ 1,729.99','','','','3.7','3',11,false,['A compact full-frame camera for enthusiast photographers','24.2MP sensor, up to 7.5-stop In-body image stabilisation¹','Dual Pixel CMOS AF II, 40fps² with pre-continuous shooting']]
+];
+const TAGICON = '<svg width="12" height="12" viewBox="0 0 16 16" fill="none" stroke="#fff" stroke-width="1.6" stroke-linejoin="round"><path d="M2 2h6l6 6-6 6-6-6z"/><circle cx="5" cy="5" r="1" fill="#fff"/></svg>';
+const TRUCK = '<svg width="20" height="14" viewBox="0 0 24 16" fill="none" stroke="#3b6f1e" stroke-width="1.5" stroke-linejoin="round"><path d="M1 2h13v10H1zM14 5h5l4 4v3h-9z"/><circle cx="6" cy="13" r="2" fill="#fff"/><circle cx="18" cy="13" r="2" fill="#fff"/></svg>';
+const BAG = '<svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linejoin="round"><path d="M4 9h16l-1.5 11h-13z"/><path d="M8.5 9l3.5-5 3.5 5"/></svg>';
+const HEART = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#0074bd" stroke-width="1.8" stroke-linejoin="round"><path d="M12 20s-7.5-4.6-7.5-10A4.3 4.3 0 0 1 12 7.5 4.3 4.3 0 0 1 19.5 10c0 5.4-7.5 10-7.5 10z"/></svg>';
+document.getElementById('grid').innerHTML = CAMS.map(([id,name,tag,price,was,save,mo,rt,n,more,kit,bul,href,note])=>{
+  const link = href ? `href="${href}"` : `href="#" data-dead`;
+  return `<article class="pc">
+    <a class="im" ${link}><img src="img/plp/main-${id}.jpg" alt="${name}"><span class="qv">QUICK VIEW</span></a>
+    <div class="thumbs"><div><img src="img/plp/${id}-1.jpg" alt=""></div><div><img src="img/plp/${id}-2.jpg" alt=""></div><div><img src="img/plp/${id}-3.jpg" alt=""><span class="more">+${more}</span></div></div>
+    <a class="nm" ${link}>${name}</a>
+    <div class="rt"><span class="stars">★★★★★</span>${rt} (${n}) ${CHEV.replace('<svg','<svg width="12" height="12"')}</div>
+    ${note?`<div style="font-size:11px;color:var(--muted);margin-top:6px">${note}</div>`:''}
+    ${tag?`<span class="tag">${tag.startsWith('£')?'':TAGICON}${tag}</span>`:''}
+    <div class="col"><b>Colour</b> Black</div>
+    ${kit?`<div class="kit">Kit Option ${CHEV}</div>`:''}
+    <ul>${bul.map(b=>`<li>${b}</li>`).join('')}</ul>
+    <div class="pr">${price}</div>
+    ${was?`<div class="was"><s>Was ${was}</s><span class="sv">Save ${save}</span></div>`:''}
+    ${mo?`<div class="mo">From ${mo} per month</div>`:''}
+    <div class="del">${TRUCK}Free Standard Delivery</div>
+    <div class="stk">In stock online</div>
+    <button class="atb">${BAG}ADD TO BASKET</button>
+    <div class="wl">${HEART}Add to Wishlist</div>
+    <div class="cmp"><i class="cb"></i>Compare</div>
+  </article>`;
+}).join('');
+let tt;
+document.addEventListener('click',e=>{
+  const a = e.target.closest('[data-dead]'); if(!a) return;
+  e.preventDefault(); const t=document.getElementById('toast'); t.classList.add('on'); clearTimeout(tt); tt=setTimeout(()=>t.classList.remove('on'),2200);
+});
+</script>
+</body>
+</html>
